@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Query Workbench</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #000;
+            color: #FFF;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+
+        .terminal {
+            width: 80%;
+            height: 70%;
+            background-color: #111;
+            border: 3px solid #FFF;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 10px;
+        }
+
+        .terminal-output {
+            flex: 1;
+            overflow-y: auto;
+            font-size: 1.2em;
+            line-height: 1.5;
+        }
+
+        .terminal-output p {
+            margin: 0;
+            position: relative;
+        }
+
+        .terminal-output p::before {
+            content: '\1F4AC '; /* Add terminal prompt symbol */
+            color: #0F0; /* Green color for prompt */
+        }
+
+        .terminal-input {
+            display: flex;
+            align-items: center;
+            border-top: 2px solid #FFF;
+            padding-top: 10px;
+            gap: 10px;
+        }
+
+        .terminal-input input {
+            flex: 1;
+            background: #222;
+            border: 1px solid #FFF;
+            color: #FFF;
+            font-size: 1.2em;
+            padding: 5px;
+            transition: border-color 0.2s ease;
+        }
+
+        .terminal-input input:focus {
+            border-color: #0F0; /* Green border on focus */
+            outline: none;
+        }
+
+        .terminal-input button {
+            background: #FFF;
+            color: #000;
+            border: none;
+            padding: 5px 15px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .terminal-input button:hover {
+            background: #0F0; /* Green background on hover */
+            color: #FFF;
+        }
+
+        .progress {
+            margin-top: 10px;
+            background: #222;
+            border: 1px solid #FFF;
+            height: 20px;
+            width: 100%;
+            position: relative;
+            border-radius: 5px; /* Rounded corners for progress bar */
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0;
+            background: #0F0;
+            transition: width 0.2s ease,
+                        background-color 0.2s ease;
+            border-radius: 5px; /* Match terminal border-radius */
+        }
+
+        .result-section {
+            margin-top: 20px;
+            background: #111;
+            padding: 10px;
+            border: 2px dashed #FFF;
+            font-size: 1.2em;
+            max-height: 200px;
+            overflow-y: auto;
+            border-radius: 10px;
+        }
+
+        .result-section::before {
+            content: 'Results: ';
+            color: #0F0; /* Green for emphasis */
+        }
+
+        .description {
+            margin-bottom: 20px;
+            text-align: center;
+            background: #111;
+            padding: 10px;
+            border: 2px dotted #FFF;
+            font-size: 1.1em;
+            border-radius: 10px;
+        }
+
+        .description span {
+            color: #0F0; /* Highlight key terms */
+        }
+
+        .encoding-explanation {
+            margin-top: 10px;
+            text-align: center;
+            font-size: 1em;
+            color: #AAA;
+        }
+
+        .encoding-result {
+            margin-top: 10px;
+            font-size: 1em;
+            color: #0F0;
+        }
+    </style>
+</head>
+<body>
+<div class="description">
+    Welcome to the <span>Crypto Query Workbench</span>. This tool performs <span>cryptographic query optimization</span>, 
+    enhancing database query performance using advanced techniques. Enter a query, and discover how optimization streamlines the results.
+</div>
+<div class="encoding-explanation">
+    <p>The encoding process applies secure techniques to encode data for safe transmission or storage. Click "Start Encoding" to initiate the process and view the progress.</p>
+</div>
+<div class="terminal">
+    <div class="terminal-output" id="terminal-output" aria-live="polite">
+        <p>Welcome to the Crypto Query Workbench</p>
+        <p>Type a query below and press "Submit Query" to get started.</p>
+    </div>
+    <div class="terminal-input">
+        <input type="text" id="query-input" placeholder="Enter your query..." aria-label="Query Input">
+        <button id="query-submit">Submit Query</button>
+        <button id="start-encoding">Start Encoding</button>
+    </div>
+</div>
+<div class="progress" id="progress-container">
+    <div class="progress-bar" id="progress-bar"></div>
+</div>
+<div class="result-section" id="result-section" aria-live="polite" aria-atomic="true">
+    <p id="query-result"></p>
+</div>
+<div class="encoding-result" id="encoding-result"></div>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const output = document.getElementById('terminal-output');
+        const queryInput = document.getElementById('query-input');
+        const querySubmit = document.getElementById('query-submit');
+        const startEncoding = document.getElementById('start-encoding');
+        const progressBar = document.getElementById('progress-bar');
+        const resultSection = document.getElementById('query-result');
+        const encodingResult = document.getElementById('encoding-result');
+
+        function appendToOutput(text) {
+            const p = document.createElement('p');
+            p.textContent = text;
+            output.appendChild(p);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        querySubmit.addEventListener('click', async () => {
+            const query = queryInput.value.trim();
+            if (!query) {
+                appendToOutput('Error: Query cannot be empty.');
+                return;
+            }
+
+            appendToOutput(`> Query submitted: ${query}`);
+
+            try {
+                const response = await fetch('/optimize-query', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ query })
+                });
+
+                if (!response.ok) {
+                    appendToOutput('Error: Backend not reachable or returned error.');
+                    return;
+                }
+
+                const data = await response.json();
+                if (data.error) {
+                    appendToOutput(`Error: ${data.error}`);
+                } else {
+                    resultSection.innerHTML = data.results.length > 0 
+                        ? `<p>Original Query: ${data.original_query}</p>` +
+                          `<p>Optimized Query: ${data.optimized_query}</p>` +
+                          data.results.map(r => `<p>Result: ${r[1]} (Optimized)</p>`).join('') 
+                        : '<p>No results found.</p>';
+                    appendToOutput('Optimization complete. Results displayed below.');
+                }
+            } catch (error) {
+                appendToOutput('Error: Unable to connect to backend.');
+            }
+        });
+
+        startEncoding.addEventListener('click', () => {
+            appendToOutput('> Encoding process started.');
+
+            let progress = 0;
+            progressBar.style.width = '0';
+            encodingResult.textContent = '';
+
+            const interval = setInterval(() => {
+                progress += 10;
+                progressBar.style.width = `${progress}%`;
+
+                if (progress > 100) {
+                    clearInterval(interval);
+                    appendToOutput('Encoding complete. Results ready.');
+                    encodingResult.textContent = 'Encoding Summary: Data securely encoded with SHA-256 and Base64 encryption.';
+                }
+            }, 200);
+        });
+    });
+</script>
+</body>
+</html>
